@@ -1,0 +1,179 @@
+#include <iostream>
+#include <vector>
+#include <iomanip>
+#include <fstream>
+#include <cstdlib>
+#include <ctime>
+using namespace std;
+
+// tabee baray ijad tag mahsol random
+string generateRandomID() {
+    string id = "P";
+    for (int i = 0; i < 4; ++i)
+        id += to_string(rand() % 10);
+    return id;
+}
+
+// class baraye neshan dadan mahsool dar anbar
+class Product {
+public:
+    string id;        // Product ID
+    string name;      // Product name
+    int quantity;     // Available quantity
+    double buyPrice;  // Purchase price
+    double sellPrice; // Selling price
+
+    // Constructor baraye  meghdar dehi avalie
+    Product(string name, int quantity, double buyPrice, double sellPrice)
+        : name(name), quantity(quantity), buyPrice(buyPrice), sellPrice(sellPrice) {
+        id = generateRandomID(); // toolid yek id khas 
+    }
+};
+
+// class sale ya foroosh baraye taarif maghadir 
+class Sale {
+public:
+    string productId;      // id mahsood forokhte shode
+    int quantitySold;     // meghdar foroosh
+    double salePricePerUnit; // gheimat foorooosh yek vahed az mahsool
+    double profit;        // sood froosh mahsool
+
+    // Constructor baraye sazmandehi maghadir foroosh
+    Sale(string productId, int quantitySold, double salePricePerUnit, double buyPrice)
+        : productId(productId), quantitySold(quantitySold), salePricePerUnit(salePricePerUnit) {
+        profit = (salePricePerUnit - buyPrice) * quantitySold; // mohasebe sood ya profit
+    }
+};
+
+// tabbe baraye zakhire maghadir foroosh dar csv
+void saveSalesToCSV(const vector<Sale>& sales, const string& filename) {
+    ofstream file(filename);
+
+    if (!file.is_open()) {
+        cerr << "Failed to open file for writing!" << endl;
+        return;
+    }
+
+    // header 
+    file << "Product ID,Quantity Sold,Sale Price per Unit,Profit" << endl;
+
+    // nveshtane maghadir foroosh
+    for (const auto& sale : sales) {
+        file << sale.productId << ","
+             << sale.quantitySold << ","
+             << fixed << setprecision(2) << sale.salePricePerUnit << ","
+             << fixed << setprecision(2) << sale.profit << endl;
+    }
+
+    file.close();
+    cout << "Sales data has been saved to " << filename << endl;
+}
+
+// handler class baraye modiriat mahsool v foroosh
+class InventoryHandler {
+private:
+    vector<Product> products; // list mahsool
+    vector<Sale> sales;       // list foroshh
+
+public:
+    // Function to add a new product to the inventory
+    void addProduct() {
+        string name;
+        int quantity;
+        double buyPrice, sellPrice;
+
+        cout << "\nEnter product name: "; cin >> name;
+        cout << "Enter quantity: "; cin >> quantity;
+        cout << "Enter purchase price: "; cin >> buyPrice;
+        cout << "Enter selling price: "; cin >> sellPrice;
+
+        Product p(name, quantity, buyPrice, sellPrice);
+        products.push_back(p);
+
+        cout << "Product added with ID " << p.id << ".\n";
+    }
+
+    //tabbe baraye zakhire forosh v update anbar 
+    void sellProduct() {
+        string productId;
+        int quantity;
+        double actualSellPrice;
+
+        cout << "\nEnter product ID: "; cin >> productId;
+        cout << "Enter quantity sold: "; cin >> quantity;
+        cout << "Enter actual selling price: "; cin >> actualSellPrice;
+
+        for (auto& p : products) {
+            if (p.id == productId) {
+                if (p.quantity >= quantity) {
+                    p.quantity -= quantity;
+                    Sale s(productId, quantity, actualSellPrice, p.buyPrice);
+                    sales.push_back(s);
+                    cout << "Sale recorded for product ID " << productId << ".\n";
+                } else {
+                    cout << "Insufficient stock!\n";
+                }
+                return;
+            }
+        }
+        cout << "Product ID not found!\n";
+    }
+
+    // tabbe baray neshan dadan vaziat akhir anbar 
+    void printInventory() const {
+        cout << "\n--- Current Inventory ---\n";
+        for (const auto& p : products) {
+            cout << "ID: " << p.id << " | Name: " << p.name
+                 << " | Quantity: " << p.quantity << " | Purchase Price: " << p.buyPrice
+                 << " | Selling Price: " << p.sellPrice << endl;
+        }
+    }
+
+    // tabbe baraye moshahede forosh 
+    void printSales() const {
+        cout << "\n--- Sales Transactions ---\n";
+        for (const auto& s : sales)
+            cout << "Product ID: " << s.productId << " | Quantity Sold: " << s.quantitySold
+                 << " | Sale Price per Unit: " << fixed << setprecision(2) << s.salePricePerUnit
+                 << " | Profit: " << fixed << setprecision(2) << s.profit << endl;
+    }
+
+    // tabbe baraye zakhire gozaresh foroosh csv format
+    void saveSalesReport() const {
+        saveSalesToCSV(sales, "sales_report.csv");
+    }
+};
+
+// Main function ya tabbe main
+int main() {
+    srand(time(0)); // toolid adad tasadofi
+    InventoryHandler handler;
+    int choice;
+
+    do {
+        cout << "\n--- Accounting project ---\n"<<"\nProfessor Gholamhossein Issapour\n";
+        cout << "\n Student Hossein Vahedi"<<"\n -- code :403146571 --\n\n";
+        cout << "1. Add Product\n";
+        cout << "2. Sell Product\n";
+        cout << "3. View Inventory\n";
+        cout << "4. View Sales\n";
+        cout << "5. Save Sales Report\n";
+        cout << "0. Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1: handler.addProduct(); break;
+            case 2: handler.sellProduct(); break;
+            case 3: handler.printInventory(); break;
+            case 4: handler.printSales(); break;
+            case 5: handler.saveSalesReport(); break;
+            case 0: cout << "Exiting...\n"; break;
+            default: cout << "Invalid choice!\n";
+        }
+    } while (choice != 0);
+
+    return 0;
+}
+
+
